@@ -1,6 +1,6 @@
 # Snippy beta
 
-Snippy é uma aplicação web de vídeos curtos com interface responsiva e backend Firebase. O repositório não inclui vídeos, usuários ou publicações de demonstração: o feed começa vazio e recebe conteúdo publicado por usuários reais.
+Snippy é uma aplicação web de vídeos curtos com interface responsiva e backend Firebase. O projeto está configurado para o Firebase Web app **zonasocial**. Não inclui vídeos, usuários ou publicações de demonstração: o feed começa vazio e recebe conteúdo publicado por usuários reais.
 
 ## Recursos implementados
 
@@ -14,24 +14,24 @@ Snippy é uma aplicação web de vídeos curtos com interface responsiva e backe
 - Regras iniciais de segurança para Firestore e Storage.
 - Layout responsivo, sem vídeos ou perfis fictícios.
 
-## 1. Criar e configurar o Firebase
+## 1. Configurar o projeto Firebase
 
-1. Abra [Firebase Console](https://console.firebase.google.com/) e crie um projeto.
-2. Em **Authentication → Sign-in method**, habilite **Email/Password**.
-3. Em **Firestore Database**, crie um banco de dados.
-4. Em **Storage**, habilite o bucket.
-5. Em **Project settings → General → Your apps**, registre um app Web.
-6. Copie as configurações do app Web para um arquivo local chamado `.env.local`, usando as chaves de `.env.example`.
-7. No console Firebase, publique as regras deste repositório: `firestore.rules` e `storage.rules`.
+O arquivo `src/firebase.js` já contém a configuração Web fornecida para o projeto `zonasocial`. Para ativar os serviços no [Firebase Console](https://console.firebase.google.com/project/zonasocial/overview):
 
-> O projeto Firebase e suas credenciais de configuração ainda precisam ser fornecidos pelo proprietário. Sem isso, o site mostra a tela de configuração e não tenta usar um backend fictício.
+1. Em **Authentication → Sign-in method**, habilite **Email/Password**.
+2. Em **Firestore Database**, crie o banco de dados.
+3. Em **Storage**, habilite o bucket `zonasocial.firebasestorage.app`.
+4. Publique as regras deste repositório: `firestore.rules` e `storage.rules`.
+5. Confira em **Project settings → Your apps** se a configuração Web corresponde ao projeto.
+
+As variáveis opcionais de `.env.example` podem substituir os valores padrão em ambientes de implantação. Não é necessário criar `.env.local` para usar a configuração já incluída.
+
+> A configuração Web (incluindo Firebase apiKey) identifica o projeto cliente e não é uma credencial administrativa. Nunca adicione service-account JSON, chaves privadas ou segredos Admin SDK ao frontend.
 
 ## 2. Executar localmente
 
 ```bash
 npm install
-cp .env.example .env.local
-# preencha .env.local com a configuração do Firebase
 npm run dev
 ```
 
@@ -46,10 +46,10 @@ npm run preview
 
 ### Componentes
 
-- **`src/firebase.js`** inicializa o SDK Firebase e exporta `auth`, `db` e `storage`. A inicialização só ocorre quando as seis variáveis obrigatórias estão presentes.
+- **`src/firebase.js`** inicializa o SDK Firebase com a configuração Web do projeto `zonasocial` e exporta `auth`, `db` e `storage`. O Firebase Analytics é inicializado apenas quando o navegador oferece suporte.
 - **`AuthScreen` em `src/App.jsx`** coleta e-mail/senha e chama `createUserWithEmailAndPassword` ou `signInWithEmailAndPassword`.
 - **`onAuthStateChanged`** observa a sessão restaurada ou alterada pelo SDK e atualiza o estado React.
-- **Cloud Firestore `users/{uid}`** guarda os dados públicos do perfil; o documento é identificado pelo UID do Firebase Auth.
+- **Cloud Firestore `users/{uid}`** guarda os dados do perfil; o documento é identificado pelo UID do Firebase Auth.
 - **Firestore e Storage Security Rules** validam no servidor a identidade e a propriedade dos recursos.
 
 ### Fluxo de requisição
@@ -65,7 +65,7 @@ npm run preview
 ### Credenciais e tokens
 
 - **Senha:** enviada ao Firebase Authentication pelo SDK; não é gravada no Firestore, Storage, código-fonte ou estado persistente do app.
-- **UID:** identificador público da conta, usado como chave de perfil e para verificar propriedade.
+- **UID:** identificador da conta, usado como chave de perfil e para verificar propriedade.
 - **ID token:** token de curta duração emitido pelo Firebase Auth e gerenciado/renovado pelo SDK. Não deve ser copiado para arquivos, logs ou URLs.
 - **Refresh token:** usado pelo SDK para renovar a sessão; não deve ser exposto nem armazenado manualmente pela aplicação.
 - **Configuração Web Firebase:** `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId` e `appId` identificam o projeto cliente. A Firebase Web API key não é uma senha de administrador; a segurança dos dados depende de Authentication, Security Rules e configuração do projeto.
@@ -73,10 +73,10 @@ npm run preview
 
 ## 4. Limitações e próximos passos de produção
 
-Esta primeira versão funcional não implementa ainda comentários, seguir usuários, moderação, denúncias, bloqueio, feed algorítmico, transcodificação, thumbnails, paginação avançada, notificações, nem proteção contra abuso de curtidas. O contador de curtidas atual é uma demonstração funcional de interação, mas não é uma solução anti-fraude: antes de abrir ao público em grande escala, modele curtidas por usuário em subcoleção/documento e use regras ou backend para impedir duplicidade.
+Esta versão ainda não implementa comentários, seguir usuários, moderação, denúncias, bloqueio, feed algorítmico, transcodificação, thumbnails, paginação avançada, notificações, nem proteção contra abuso de curtidas. O contador de curtidas atual não impede curtidas duplicadas; antes de abrir ao público em grande escala, modele curtidas por usuário e valide no backend ou nas regras.
 
 Configure também App Check, limites de upload, política de privacidade, termos, moderação e monitoramento de custos. Revise as regras com o Firebase Emulator Suite antes de produção.
 
 ## Segurança
 
-Não publique `.env.local`. O arquivo está ignorado pelo Git. As regras são um ponto de partida e devem ser testadas e endurecidas antes de um lançamento público.
+A configuração Web incluída é pública por natureza, mas não substitui regras de segurança. As regras atuais são um ponto de partida e devem ser testadas e endurecidas antes de um lançamento público.
